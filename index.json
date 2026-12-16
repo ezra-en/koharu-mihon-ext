@@ -12,12 +12,12 @@
         "name": "Koharu",
         "packageName": "eu.kanade.tachiyomi.extension.en.koharu",
         "resources": {
-          "apkUrl": "https://github.com/ezra-en/koharu-mihon-ext/releases/download/v1.6.0/koharu-en-v1.6.0.apk",
-          "iconUrl": "https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/icon/eu.kanade.tachiyomi.extension.en.koharu.png"
+          "apkUrl": "https://github.com/ezra-en/koharu-mihon-ext/releases/download/v1.6.1/koharu-en-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/icon/eu.kanade.tachiyomi.extension.en.koharu-1.6.1.png"
         },
         "extensionLib": "1.6",
-        "versionCode": 1,
-        "versionName": "1.6.0",
+        "versionCode": 2,
+        "versionName": "1.6.1",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {

@@ -9,7 +9,8 @@ This orphan branch holds only what Mihon's extension store serves. It is generat
 | `index.min.json` | Legacy array index (older clients; current Mihon reads `repo.json` next to it and follows `index_v2` to `index.json`) |
 | `repo.json` | Legacy repo metadata + signing-key fingerprint |
 | `apk/koharu-en-v<version>.apk` | APK copy referenced by the legacy index (the current index points at the GitHub Release asset) |
-| `icon/eu.kanade.tachiyomi.extension.en.koharu.png` | Extension icon |
+| `icon/eu.kanade.tachiyomi.extension.en.koharu.png` | Extension icon at the fixed legacy path (overwritten each release) |
+| `icon/eu.kanade.tachiyomi.extension.en.koharu-<version>.png` | Versioned icon referenced as `resources.iconUrl` by `index.json`, so Mihon's image cache is busted on every release |
 
 Source code, build instructions and release steps: <https://github.com/ezra-en/koharu-mihon-ext>
 (`main` branch).
