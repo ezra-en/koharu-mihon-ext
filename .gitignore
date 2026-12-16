@@ -1,0 +1,17 @@
+# Gradle / Android build output
+.gradle/
+.kotlin/
+build/
+app/build/
+dist/
+local.properties
+*.iml
+.idea/
+
+# Signing material and passwords: never commit these
+keystore/
+*.jks
+*.keystore
+*.p12
+*.keystore.properties
+*.pfx

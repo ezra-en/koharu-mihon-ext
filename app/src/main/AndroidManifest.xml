@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Mihon extension for the local "Koharu bridge" HTTP server.
+
+  Metadata read by Mihon 0.20+ (ExtensionLoader in mihonapp/mihon):
+    tachiyomix.name            - display name in the extension list
+    tachiyomi.extension.class  - Source (or SourceFactory) class; ".Koharu" is relative to the package
+    tachiyomi.extension.nsfw   - legacy content flag (0 = safe)
+    tachiyomix.contentWarning  - 0 = SAFE, 1 = MIXED, 2 = NSFW
+    tachiyomix.extensionLib    - extension API version; Mihon 0.21.x supports 1.4 and 1.6
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-feature android:name="tachiyomi.extension" android:required="true" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Tachiyomi: Koharu"
+        android:usesCleartextTraffic="true">
+
+        <meta-data
+            android:name="tachiyomix.name"
+            android:value="Koharu" />
+
+        <meta-data
+            android:name="tachiyomi.extension.class"
+            android:value=".Koharu" />
+
+        <meta-data
+            android:name="tachiyomi.extension.nsfw"
+            android:value="0" />
+
+        <meta-data
+            android:name="tachiyomix.contentWarning"
+            android:value="0" />
+
+        <meta-data
+            android:name="tachiyomix.extensionLib"
+            android:value="1.6" />
+
+    </application>
+
+</manifest>
