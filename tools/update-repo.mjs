@@ -3,7 +3,8 @@
 // "extension store" index plus the legacy index/APK/icon copies — and the GitHub Release notes.
 //
 // Usage:
-//   node tools/update-repo.mjs --apk <path> --version 1.6.0 --code 1 --tag v1.6.0 [--out dist/repo]
+//   node tools/update-repo.mjs --apk <path> --version 1.6.1 --code 2 --tag v1.6.1
+//       [--changes "one-line summary"] [--out dist/repo] [--icon <png>]
 //
 // Output (default dist/repo; publish by copying its contents to the root of the `repo` branch):
 //   index.json        modern Mihon 0.20+/0.21+ store index (the URL users paste into Mihon)
@@ -11,7 +12,9 @@
 //                     repo.json -> index_v2 chain
 //   repo.json         legacy repo metadata (index_v2 pointer + signing-key fingerprint)
 //   apk/<name>.apk    copy of the APK at the URL the legacy index refers to
-//   icon/<pkg>.png    extension icon (store + legacy icon URL)
+//   icon/<pkg>.png    extension icon at the fixed legacy URL (<base>/icon/<pkg>.png)
+//   icon/<pkg>-<version>.png  versioned copy used as the store iconUrl, so Mihon's image cache
+//                     is busted whenever the icon (or anything else) changes with a new version
 //   RELEASE_NOTES.md  notes for `gh release create --notes-file`
 //
 // When ANDROID_HOME (or ANDROID_SDK_ROOT) is set, the APK is checked with apksigner/aapt2 before
@@ -68,6 +71,7 @@ function parseArgs(argv) {
     else if (a === "--tag") args.tag = next();
     else if (a === "--out") args.out = resolve(next());
     else if (a === "--icon") args.icon = resolve(next());
+    else if (a === "--changes") args.changes = next();
     else if (a === "--skip-apk-checks") args.checks = false;
     else if (a === "-h" || a === "--help") usage(0);
     else fail(`unknown argument: ${a}`);
@@ -78,7 +82,7 @@ function parseArgs(argv) {
 }
 
 function usage(code) {
-  console.log("usage: node tools/update-repo.mjs --apk <apk> --version <x.y.z> --code <versionCode> --tag <release tag> [--out <dir>] [--icon <png>] [--skip-apk-checks]");
+  console.log("usage: node tools/update-repo.mjs --apk <apk> --version <x.y.z> --code <versionCode> --tag <release tag> [--changes <text>] [--out <dir>] [--icon <png>] [--skip-apk-checks]");
   process.exit(code);
 }
 
@@ -196,10 +200,16 @@ function main() {
   mkdirSync(join(out, "apk"), { recursive: true });
   mkdirSync(join(out, "icon"), { recursive: true });
   copyFileSync(args.apk, join(out, "apk", apkName));
+  // Fixed filename for the legacy icon convention (<base>/icon/<pkg>.png, which has no field in
+  // the legacy index) ...
   copyFileSync(args.icon, join(out, "icon", `${PKG}.png`));
+  // ... and a versioned filename for the modern store index, so Mihon's image cache is busted
+  // on every release instead of keeping a previously cached icon.
+  const versionedIconName = `${PKG}-${args.version}.png`;
+  copyFileSync(args.icon, join(out, "icon", versionedIconName));
 
   const apkUrl = `https://github.com/${OWNER}/${REPO}/releases/download/${args.tag}/${apkName}`;
-  const iconUrl = `${RAW_BASE}/icon/${PKG}.png`;
+  const iconUrl = `${RAW_BASE}/icon/${versionedIconName}`;
 
   // 1) Current Mihon (0.20+, tachiyomix) store index: NetworkExtensionStore in Mihon's
   //    ExtensionStoreService — {"name","badgeLabel","signingKey","contact","extensionList"}.
@@ -281,6 +291,13 @@ function main() {
   // 4) Release notes for `gh release create`.
   const storeUrl = `${RAW_BASE}/index.json`;
   const deeplink = `mihon://extension-store?url=${encodeURIComponent(storeUrl)}`;
+  const changesSection = args.changes
+    ? `## Changes
+
+${args.changes}
+
+`
+    : "";
   const notes = `Koharu ${args.version} — Mihon extension for the local Koharu bridge
 
 - APK: \`${apkName}\`
@@ -289,18 +306,25 @@ function main() {
 - APK SHA-256: \`${apkSha256}\`
 - Signing certificate SHA-256: \`${SIGNING_KEY}\`
 - Source: ${SOURCE_NAME} (${SOURCE_LANG}, id ${SOURCE_ID})
+- Store icon: ${iconUrl}
 
-## Install through Mihon
+${changesSection}## Updating through Mihon
 
-More → Settings → Browse → Extension stores → **+** → paste the store index URL:
+Already have the **Koharu Extensions** store added? Nothing to re-add: open **Browse → Extensions**
+(refresh it, or Settings → Browse → Extension stores → ↻, or restart Mihon if the old icon is
+still cached) and tap **Update** next to **Koharu**.
+
+## First install
+
+Add the store in Mihon — **More → Settings → Browse → Extension stores → +** → paste:
 
 \`\`\`
 ${storeUrl}
 \`\`\`
 
-(or open \`${deeplink}\` on the phone). The store lists the extension as **Koharu**; Mihon trusts
-this APK automatically because it is signed with the store's key, then shows an Update/Install
-button. After installing, set the bridge URL and token in Browse → Koharu → gear icon.
+(or open \`${deeplink}\` on the phone), then tap **Install** in **Browse → Extensions**. Mihon
+trusts this APK automatically because it is signed with the store's key. Finally set the bridge
+URL and token in Browse → Koharu → gear icon.
 
 ## Manual install
 
@@ -317,7 +341,8 @@ Browse → Extensions → Koharu → **Trust**.
       `  repo.json        legacy metadata`,
       `  apk/${apkName}   ${apkSha256}`,
       `  index apkUrl     ${apkUrl}`,
-      `  icon/${PKG}.png`,
+      `  index iconUrl    ${iconUrl}`,
+      `  icon/${versionedIconName} + icon/${PKG}.png (legacy fixed path)`,
       `  RELEASE_NOTES.md`,
     ].join("\n"),
   );

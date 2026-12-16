@@ -12,7 +12,8 @@ store URL below, and Mihon lists, installs, trusts and updates the extension for
 |---|---|
 | Store name / badge | Koharu Extensions / `KOHARU` |
 | Extension | Koharu (`eu.kanade.tachiyomi.extension.en.koharu`) |
-| Current version | 1.6.0 (versionCode 1), extension lib 1.6 (tachiyomix), minSdk 23, targetSdk 36 |
+| Current version | 1.6.1 (versionCode 2), extension lib 1.6 (tachiyomix), minSdk 23, targetSdk 36 |
+| Icon | Koharu's own app icon (`crates/koharu/icons/icon.png` from the Koharu fork), 48–192 px mipmaps in the APK; store icon URL `https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/icon/eu.kanade.tachiyomi.extension.en.koharu-1.6.1.png` (versioned filename so Mihon's image cache refreshes each release) |
 | Source | `Koharu` — language `en`, id `1484902275639232927` |
 | Signing certificate SHA-256 | `1b238b4181ac1efb1cf4ecb8ee07f9dabf6f47ce5f9a314113c4a1afe3f38261` |
 | Latest release | <https://github.com/ezra-en/koharu-mihon-ext/releases/latest> |
@@ -49,7 +50,7 @@ document, with an absolute `resources.apkUrl` pointing at the GitHub Release ass
   whenever a newer release is published.
 - **Manual APK install:** download `koharu-en-v<version>.apk` from the
   [latest release](https://github.com/ezra-en/koharu-mihon-ext/releases/latest) and open it on
-  the phone (`adb install -r koharu-en-v1.6.0.apk` also works). Because it did not come from the
+  the phone (`adb install -r koharu-en-v1.6.1.apk` also works). Because it did not come from the
   store, Mihon marks it **untrusted**: open **Browse → Extensions**, tap **Koharu**, tap
   **Trust**. Trust is remembered per `package:versionCode:certificate`, so every new version
   code needs one more tap unless the store is added.
@@ -113,7 +114,7 @@ so changes apply without restarting Mihon.
 | Branch / place | Contents |
 |---|---|
 | `main` | Extension source (this project), `tools/update-repo.mjs`, tests. |
-| `repo` | What Mihon's extension store serves: `index.json` (current store index), `index.min.json` + `repo.json` (legacy index and metadata pointing at `index.json`), `apk/koharu-en-v<version>.apk` (copy used by the legacy index and as a raw fallback), `icon/eu.kanade.tachiyomi.extension.en.koharu.png`. |
+| `repo` | What Mihon's extension store serves: `index.json` (current store index), `index.min.json` + `repo.json` (legacy index and metadata pointing at `index.json`), `apk/koharu-en-v<version>.apk` (copy used by the legacy index and as a raw fallback), `icon/eu.kanade.tachiyomi.extension.en.koharu.png` (fixed legacy path) and `icon/eu.kanade.tachiyomi.extension.en.koharu-<version>.png` (versioned icon referenced by `index.json`'s `resources.iconUrl`). |
 | Releases (`v<version>`) | Signed APK attached as `koharu-en-v<version>.apk`; this is the `resources.apkUrl` that `index.json` points at. Release notes carry the APK SHA-256. |
 
 Secrets are never committed: `keystore/`, `*.jks`, `*.keystore`, `keystore.properties`,
@@ -132,7 +133,7 @@ bundled into the APK.
 # Windows; use ./gradlew on Linux/macOS
 $env:ANDROID_HOME = "C:\Users\<you>\AppData\Local\Android\Sdk"
 .\gradlew.bat testDebugUnitTest     # 20 JVM tests for the bridge-contract logic
-.\gradlew.bat assembleRelease       # app\build\outputs\apk\release\koharu-en-v1.6.0.apk
+.\gradlew.bat assembleRelease       # app\build\outputs\apk\release\koharu-en-v1.6.1.apk
 ```
 
 ### Signing release builds
@@ -176,14 +177,20 @@ avoids touching the old listing.
 
    ```powershell
    node tools/update-repo.mjs --apk app/build/outputs/apk/release/koharu-en-v<version>.apk `
-     --version <version> --code <versionCode> --tag v<version> --out dist/repo
+     --version <version> --code <versionCode> --tag v<version> `
+     --changes "one-line summary for the release notes" --out dist/repo
    ```
 
    `dist/repo` then holds `index.json`, `index.min.json`, `repo.json`, `apk/koharu-en-v<version>.apk`,
-   `icon/eu.kanade.tachiyomi.extension.en.koharu.png` and `RELEASE_NOTES.md`.
-4. **Update the `repo` branch** with the contents of `dist/repo` (root of the branch) and push.
-   The index lists only the newest extension build; keeping older `apk/koharu-en-v*.apk` copies on
-   the branch is harmless. Existing installs keep updating because release assets stay available.
+   `icon/eu.kanade.tachiyomi.extension.en.koharu.png` (fixed legacy path, overwritten),
+   `icon/eu.kanade.tachiyomi.extension.en.koharu-<version>.png` (referenced by `index.json`'s
+   `resources.iconUrl`) and `RELEASE_NOTES.md`. The icon for the store comes from
+   `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` (override with `--icon`); because the
+   `iconUrl` filename carries the version, Mihon fetches the new icon instead of a cached one.
+4. **Update the `repo` branch** with the contents of `dist/repo` (root of the branch, except
+   `RELEASE_NOTES.md`) and push. The index lists only the newest extension build; keeping older
+   `apk/koharu-en-v*.apk` / `icon/*-<old>.png` files on the branch is harmless. Existing installs
+   keep updating because release assets stay available.
 5. **Create the GitHub Release** on the same tag used in step 3, attaching the APK with its
    exact name `koharu-en-v<version>.apk` (this is the URL `index.json` points at):
 
@@ -202,7 +209,9 @@ avoids touching the old listing.
      release notes (`Get-FileHash -Algorithm SHA256` / `sha256sum`);
    - `apksigner verify --print-certs` reports certificate SHA-256 `1b238b41…f38261`, and
      `aapt2 dump badging` reports `eu.kanade.tachiyomi.extension.en.koharu` with the new
-     versionCode/versionName.
+     versionCode/versionName;
+   - the `iconUrl` returns HTTP 200 PNG of the Koharu icon and its filename changed from the
+     previous release (cache busting).
    - On the phone: Mihon → **Browse → Extensions** shows the update; optionally refresh the
      store from **Settings → Browse → Extension stores**.
 
