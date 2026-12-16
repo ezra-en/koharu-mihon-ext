@@ -1,0 +1,9 @@
+{
+  "index_v2": "https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/index.json",
+  "meta": {
+    "name": "Koharu Extensions",
+    "shortName": "KOHARU",
+    "website": "https://github.com/ezra-en/koharu-mihon-ext",
+    "signingKeyFingerprint": "1b238b4181ac1efb1cf4ecb8ee07f9dabf6f47ce5f9a314113c4a1afe3f38261"
+  }
+}

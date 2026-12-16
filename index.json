@@ -1,0 +1,34 @@
+{
+  "name": "Koharu Extensions",
+  "badgeLabel": "KOHARU",
+  "signingKey": "1b238b4181ac1efb1cf4ecb8ee07f9dabf6f47ce5f9a314113c4a1afe3f38261",
+  "contact": {
+    "website": "https://github.com/ezra-en/koharu-mihon-ext",
+    "discord": null
+  },
+  "extensionList": {
+    "extensions": [
+      {
+        "name": "Koharu",
+        "packageName": "eu.kanade.tachiyomi.extension.en.koharu",
+        "resources": {
+          "apkUrl": "https://github.com/ezra-en/koharu-mihon-ext/releases/download/v1.6.0/koharu-en-v1.6.0.apk",
+          "iconUrl": "https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/icon/eu.kanade.tachiyomi.extension.en.koharu.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": 1,
+        "versionName": "1.6.0",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": 1484902275639232927,
+            "name": "Koharu",
+            "language": "en",
+            "homeUrl": "https://github.com/ezra-en/koharu-mihon-ext"
+          }
+        ]
+      }
+    ]
+  },
+  "extensionListUrl": null
+}
