@@ -240,6 +240,60 @@ class KoharuApiTest {
     }
 
     @Test
+    fun translatedTitleNamesOnlyTranslatedEntries() {
+        val chapter = KoharuChapter(
+            id = "ch-01",
+            title = "01 灰原哀の手当て",
+            number = 1f,
+            pages = 2,
+            originalPages = 2,
+            translatedPages = 2,
+            hasOriginal = true,
+            hasTranslated = true,
+            updatedAt = null,
+            translatedTitle = "01 Ai Haibara's First Aid",
+        )
+        // Pages=Translated: main shows the English translated title; the listed original keeps Japanese.
+        val translatedMain = selectChapters(
+            listOf(chapter), preferOriginal = false, listOtherVariant = true, showUntranslated = true,
+        )
+        assertEquals(
+            listOf("01 Ai Haibara's First Aid", "01 灰原哀の手当て [JP]"),
+            translatedMain.map { it.name },
+        )
+        // Pages=Original: main stays Japanese; the listed translation gets the English title.
+        val originalMain = selectChapters(
+            listOf(chapter), preferOriginal = true, listOtherVariant = true, showUntranslated = true,
+        )
+        assertEquals(
+            listOf("01 灰原哀の手当て", "01 Ai Haibara's First Aid [TL]"),
+            originalMain.map { it.name },
+        )
+        // An untranslated chapter's main entry falls back to original pages and keeps the
+        // Japanese title (the listed [JP] entry is the same original fallback, as before).
+        val raw = chapter.copy(translatedPages = 0, hasTranslated = false)
+        val rawEntries = selectChapters(
+            listOf(raw), preferOriginal = false, listOtherVariant = true, showUntranslated = true,
+        )
+        assertEquals(
+            listOf("01 灰原哀の手当て", "01 灰原哀の手当て [JP]"),
+            rawEntries.map { it.name },
+        )
+    }
+
+    @Test
+    fun parseChapterReadsTranslatedTitle() {
+        val chapter = parseChapter(
+            org.json.JSONObject(
+                """{"id": "ch-01", "title": "01 灰原哀の手当て", "number": 1, "pages": 2, "originalPages": 2, "translatedPages": 2, "hasOriginal": true, "hasTranslated": true, "translatedTitle": "01 Ai Haibara's First Aid"}""",
+            ),
+        )
+        assertEquals("01 灰原哀の手当て", chapter.title)
+        assertEquals("01 Ai Haibara's First Aid", chapter.translatedTitle)
+        assertEquals(null, parseChapter(org.json.JSONObject("""{"id": "ch-02", "title": "02 Only"}""")).translatedTitle)
+    }
+
+    @Test
     fun mainEntryUrlsDoNotChangeWhenPagesPreferenceChanges() {
         val chapters = parseLibrary(libraryJson)[0].chapters
         val translated = selectChapters(chapters, preferOriginal = false, listOtherVariant = false, showUntranslated = true)

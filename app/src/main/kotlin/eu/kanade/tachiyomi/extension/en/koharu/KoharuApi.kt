@@ -49,6 +49,11 @@ internal data class KoharuChapter(
      * [toEpochMillis].
      */
     val updatedAt: Long?,
+    /**
+     * English display title for this chapter's translated variant, from the series'
+     * `chapter-titles.json`; null keeps [title]. Original entries always use [title].
+     */
+    val translatedTitle: String? = null,
 ) {
     fun pageCount(variant: String): Int = if (variant == VARIANT_ORIGINAL) originalPages else translatedPages
 }
@@ -267,6 +272,7 @@ internal fun parseChapter(json: JSONObject): KoharuChapter {
         hasOriginal = hasOriginal ?: (originalPages > 0),
         hasTranslated = hasTranslated ?: (translatedPages > 0),
         updatedAt = json.longOrNull("updatedAt"),
+        translatedTitle = json.stringOrNull("translatedTitle")?.trim()?.ifEmpty { null },
     )
 }
 
@@ -357,11 +363,13 @@ internal val NEWEST_FIRST: Comparator<KoharuChapter> =
 /**
  * Turns the bridge's chapters into Mihon chapter entries according to the source settings.
  *
- * - Main entries always use the stable variant-less URL and are named `<title>`.
+ * - Main entries always use the stable variant-less URL and are named after the variant they
+ *   actually serve: translated entries use `translatedTitle` when the bridge sends one, and
+ *   originals keep `title`. A main entry that falls back to original pages keeps `title`.
  * - `showUntranslated == false` hides chapters with no translated pages (main entries).
  * - `listOtherVariant == true` appends one extra entry per chapter when the other variant has
- *   pages, pinned to that variant and named `<title> [JP]` (originals) or `<title> [TL]`
- *   (translations).
+ *   pages, pinned to that variant and named `<base> [JP]` (originals) or `<base> [TL]`
+ *   (translations), with the same translated-title rule for `<base>`.
  */
 internal fun selectChapters(
     chapters: List<KoharuChapter>,
@@ -379,23 +387,36 @@ internal fun selectChapters(
 
         val primaryPages = chapter.pageCount(primary)
         val otherPages = chapter.pageCount(other)
+        val mainVariant = if (primaryPages > 0) primary else other
+        val mainBase =
+            if (mainVariant == VARIANT_TRANSLATED && chapter.translatedPages > 0) {
+                chapter.translatedTitle ?: chapter.title
+            } else {
+                chapter.title
+            }
 
         entries += ChapterEntry(
             url = chapterMainUrl(chapter.id),
             chapterId = chapter.id,
             variant = null,
-            name = chapter.title,
+            name = mainBase,
             number = chapter.number ?: -1f,
             updatedAt = chapter.updatedAt,
             pages = if (primaryPages > 0) primaryPages else otherPages,
         )
 
         if (listOtherVariant && otherPages > 0) {
+            val otherBase =
+                if (other == VARIANT_TRANSLATED && chapter.translatedPages > 0) {
+                    chapter.translatedTitle ?: chapter.title
+                } else {
+                    chapter.title
+                }
             entries += ChapterEntry(
                 url = chapterVariantUrl(chapter.id, other),
                 chapterId = chapter.id,
                 variant = other,
-                name = chapter.title + otherSuffix,
+                name = otherBase + otherSuffix,
                 number = chapter.number ?: -1f,
                 updatedAt = chapter.updatedAt,
                 pages = otherPages,
