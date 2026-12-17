@@ -156,14 +156,14 @@ class KoharuApiTest {
         assertEquals(listOf("10 Tenth", "02 Second", "Extra Special"), entries.map { it.name })
         // Numbered chapters descend (newest first), unnumbered ones come last.
         assertEquals(listOf(10f, 2f, -1f), entries.map { it.number })
-        // Main entries use the stable, variant-less link.
+        // Main entries pin the variant they serve in both name and URL.
+        assertEquals(listOf(VARIANT_TRANSLATED, VARIANT_ORIGINAL, VARIANT_TRANSLATED), entries.map { it.variant })
         entries.forEach { entry ->
-            assertNull(entry.variant)
-            assertEquals(chapterMainUrl(entry.chapterId), entry.url)
+            assertEquals(chapterVariantUrl(entry.chapterId, entry.variant), entry.url)
             assertTrue(entry.url.startsWith("/chapter/"))
-            assertFalse(entry.url.endsWith("/original") || entry.url.endsWith("/translated"))
+            assertEquals(entry.variant, parseChapterUrl(entry.url).variant)
         }
-        // "02 Second" has no translated pages, so its main entry would fall back to 8 original pages.
+        // "02 Second" has no translated pages, so its main entry falls back to 8 original pages.
         assertEquals(20, entries[0].pages)
         assertEquals(8, entries[1].pages)
         assertEquals(1765800200L, entries[1].updatedAt)
@@ -187,7 +187,7 @@ class KoharuApiTest {
         val chapters = parseLibrary(libraryJson)[0].chapters
         val entries = selectChapters(chapters, preferOriginal = false, listOtherVariant = true, showUntranslated = false)
 
-        // "02 Second" has translatedPages == 0: hidden together with its [JP] entry.
+        // "02 Second" has translatedPages == 0: hidden with its chapter.
         assertEquals(listOf("10 Tenth", "10 Tenth [JP]", "Extra Special", "Extra Special [JP]"), entries.map { it.name })
         assertTrue(entries.none { it.chapterId == "ch-02" })
     }
@@ -200,17 +200,22 @@ class KoharuApiTest {
         assertEquals(
             listOf(
                 "10 Tenth", "10 Tenth [JP]",
-                "02 Second", "02 Second [JP]",
+                "02 Second",
                 "Extra Special", "Extra Special [JP]",
             ),
             entries.map { it.name },
         )
 
-        // Main entries and extra entries have different, stable links.
+        // The untranslated chapter has only one entry (its main entry is already original).
+        val second = entries[2]
+        assertEquals(VARIANT_ORIGINAL, second.variant)
+        assertEquals(chapterVariantUrl(second.chapterId, VARIANT_ORIGINAL), second.url)
+
+        // Main and extra entries pin their own variants.
         val main = entries[0]
         val extra = entries[1]
-        assertNull(main.variant)
-        assertEquals("/chapter/${encodeId("ch-10")}", main.url)
+        assertEquals(VARIANT_TRANSLATED, main.variant)
+        assertEquals(chapterVariantUrl("ch-10", VARIANT_TRANSLATED), main.url)
         assertEquals(VARIANT_ORIGINAL, extra.variant)
         assertEquals("/chapter/${encodeId("ch-10")}/original", extra.url)
         assertEquals(20, extra.pages)
@@ -233,6 +238,8 @@ class KoharuApiTest {
             ),
             entries.map { it.name },
         )
+        assertEquals(VARIANT_ORIGINAL, entries[0].variant)
+        assertEquals(chapterVariantUrl("ch-10", VARIANT_ORIGINAL), entries[0].url)
         val tl = entries[1]
         assertEquals(VARIANT_TRANSLATED, tl.variant)
         assertEquals("/chapter/${encodeId("ch-10")}/translated", tl.url)
@@ -270,15 +277,16 @@ class KoharuApiTest {
             originalMain.map { it.name },
         )
         // An untranslated chapter's main entry falls back to original pages and keeps the
-        // Japanese title (the listed [JP] entry is the same original fallback, as before).
+        // Japanese title, with no duplicate [JP] entry.
         val raw = chapter.copy(translatedPages = 0, hasTranslated = false)
         val rawEntries = selectChapters(
             listOf(raw), preferOriginal = false, listOtherVariant = true, showUntranslated = true,
         )
         assertEquals(
-            listOf("01 灰原哀の手当て", "01 灰原哀の手当て [JP]"),
+            listOf("01 灰原哀の手当て"),
             rawEntries.map { it.name },
         )
+        assertEquals(VARIANT_ORIGINAL, rawEntries.single().variant)
     }
 
     @Test
@@ -294,12 +302,15 @@ class KoharuApiTest {
     }
 
     @Test
-    fun mainEntryUrlsDoNotChangeWhenPagesPreferenceChanges() {
+    fun mainEntryUrlsFollowThePagesPreference() {
         val chapters = parseLibrary(libraryJson)[0].chapters
         val translated = selectChapters(chapters, preferOriginal = false, listOtherVariant = false, showUntranslated = true)
         val original = selectChapters(chapters, preferOriginal = true, listOtherVariant = false, showUntranslated = true)
-        assertEquals(translated.map { it.url }, original.map { it.url })
-        assertEquals(translated.map { it.name }, original.map { it.name })
+        // Every main entry pins the variant it serves; flipping Pages changes the URL with the title.
+        assertEquals(listOf(VARIANT_TRANSLATED, VARIANT_ORIGINAL, VARIANT_TRANSLATED), translated.map { it.variant })
+        assertEquals(listOf(VARIANT_ORIGINAL, VARIANT_ORIGINAL, VARIANT_ORIGINAL), original.map { it.variant })
+        assertEquals(chapterVariantUrl("ch-10", VARIANT_TRANSLATED), translated[0].url)
+        assertEquals(chapterVariantUrl("ch-10", VARIANT_ORIGINAL), original[0].url)
     }
 
     // ---- links & encoding ---------------------------------------------------------------------
@@ -315,9 +326,10 @@ class KoharuApiTest {
         for (id in ids) {
             assertEquals(id, decodeId(encodeId(id)))
 
-            val main = parseChapterUrl(chapterMainUrl(id))
-            assertEquals(id, main.chapterId)
-            assertNull(main.variant)
+            // Legacy variant-less links (cached before 1.6.3) still parse.
+            val legacy = parseChapterUrl("/chapter/${encodeId(id)}")
+            assertEquals(id, legacy.chapterId)
+            assertNull(legacy.variant)
 
             val jp = parseChapterUrl(chapterVariantUrl(id, VARIANT_ORIGINAL))
             assertEquals(id, jp.chapterId)
@@ -328,7 +340,7 @@ class KoharuApiTest {
             assertEquals(VARIANT_TRANSLATED, tl.variant)
 
             // Encoded links are pure URL-safe hex inside the path.
-            for (url in listOf(chapterMainUrl(id), chapterVariantUrl(id, VARIANT_ORIGINAL))) {
+            for (url in listOf(chapterVariantUrl(id, VARIANT_ORIGINAL), chapterVariantUrl(id, VARIANT_TRANSLATED))) {
                 val encoded = url.split('/')[2]
                 assertTrue(encoded.all { it in "0123456789abcdef" })
             }
@@ -444,6 +456,7 @@ class KoharuApiTest {
         val entries = selectChapters(series.chapters, preferOriginal = false, listOtherVariant = true, showUntranslated = true)
         assertEquals(2, entries.size)
         assertEquals(chapter.id, parseChapterUrl(entries[0].url).chapterId)
+        assertEquals(VARIANT_TRANSLATED, parseChapterUrl(entries[0].url).variant)
         assertEquals(VARIANT_ORIGINAL, parseChapterUrl(entries[1].url).variant)
         assertEquals(1797301070695L, toEpochMillis(entries[0].updatedAt))
         // The chapter id must survive percent-encoding as a single path segment.
@@ -470,9 +483,8 @@ class KoharuApiTest {
     fun chapterCountFallsBackToOtherVariantOnlyInMainEntry() {
         val ch = KoharuChapter("only-original", "01 Raw", 1f, 5, 5, 0, true, false, null)
         val entries = selectChapters(listOf(ch), preferOriginal = false, listOtherVariant = true, showUntranslated = true)
-        assertEquals(listOf("01 Raw", "01 Raw [JP]"), entries.map { it.name })
-        assertNull(entries[0].variant)
+        assertEquals(listOf("01 Raw"), entries.map { it.name })
+        assertEquals(VARIANT_ORIGINAL, entries[0].variant)
         assertEquals(5, entries[0].pages)
-        assertNotNull(entries[1].variant)
     }
 }

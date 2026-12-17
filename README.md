@@ -12,8 +12,8 @@ store URL below, and Mihon lists, installs, trusts and updates the extension for
 |---|---|
 | Store name / badge | Koharu Extensions / `KOHARU` |
 | Extension | Koharu (`eu.kanade.tachiyomi.extension.en.koharu`) |
-| Current version | 1.6.2 (versionCode 3), extension lib 1.6 (tachiyomix), minSdk 23, targetSdk 36 |
-| Icon | Koharu's own app icon (`crates/koharu/icons/icon.png` from the Koharu fork), 48–192 px mipmaps in the APK; store icon URL `https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/icon/eu.kanade.tachiyomi.extension.en.koharu-1.6.2.png` (versioned filename so Mihon's image cache refreshes each release) |
+| Current version | 1.6.3 (versionCode 4), extension lib 1.6 (tachiyomix), minSdk 23, targetSdk 36 |
+| Icon | Koharu's own app icon (`crates/koharu/icons/icon.png` from the Koharu fork), 48–192 px mipmaps in the APK; store icon URL `https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/icon/eu.kanade.tachiyomi.extension.en.koharu-1.6.3.png` (versioned filename so Mihon's image cache refreshes each release) |
 | Source | `Koharu` — language `en`, id `1484902275639232927` |
 | Signing certificate SHA-256 | `1b238b4181ac1efb1cf4ecb8ee07f9dabf6f47ce5f9a314113c4a1afe3f38261` |
 | Latest release | <https://github.com/ezra-en/koharu-mihon-ext/releases/latest> |
@@ -50,7 +50,7 @@ document, with an absolute `resources.apkUrl` pointing at the GitHub Release ass
   whenever a newer release is published.
 - **Manual APK install:** download `koharu-en-v<version>.apk` from the
   [latest release](https://github.com/ezra-en/koharu-mihon-ext/releases/latest) and open it on
-  the phone (`adb install -r koharu-en-v1.6.2.apk` also works). Because it did not come from the
+  the phone (`adb install -r koharu-en-v1.6.3.apk` also works). Because it did not come from the
   store, Mihon marks it **untrusted**: open **Browse → Extensions**, tap **Koharu**, tap
   **Trust**. Trust is remembered per `package:versionCode:certificate`, so every new version
   code needs one more tap unless the store is added.
@@ -69,7 +69,7 @@ The bridge must be running on the PC you point the extension at, reachable from 
 | Bearer token | empty | Sent as `Authorization: Bearer <token>` on every API, cover and page request. This is the token printed by the bridge at startup. |
 | CF-Access-Client-Id | empty | Optional Cloudflare Access service token id; sent as `CF-Access-Client-Id` when not blank. |
 | CF-Access-Client-Secret | empty | Optional service token secret; sent as `CF-Access-Client-Secret` when not blank. |
-| Pages | Translated | `Translated` or `Original`: which variant the main chapter entries request. |
+| Pages | Translated | `Translated` or `Original`: which variant the main chapter entries request. Chapter URLs pin their variant; refresh the chapter list after changing this so rows pick up the new URL/title. |
 | List originals as separate chapters | off | When on, every chapter also gets an entry for the *other* variant: `<title> [JP]` for originals, `<title> [TL]` for translations. |
 | Show untranslated chapters | on | When off, chapters with no translated pages (`translatedPages == 0`) are hidden. |
 
@@ -85,8 +85,9 @@ so changes apply without restarting Mihon.
   (client-side; page 1 returns every match, `hasNextPage = false`).
   Details (`getMangaUpdate`) re-read the library, fill title/artist/author/description/cover
   (`{base}/api/v1/covers/{seriesId}`), `status = ONGOING`, `initialized = true`.
-- **Chapters:** each chapter becomes a **main entry** named `<chapter title>` with URL
-  `/chapter/<hex(chapterId)>`, chapter number from the bridge (or `-1`), scanlator `Koharu`,
+- **Chapters:** each chapter becomes a **main entry** named `<chapter title>` and pinned to its
+  variant in the URL (`/chapter/<hex(chapterId)>/translated` or `/original`), chapter number
+  from the bridge (or `-1`), scanlator `Koharu`,
   `date_upload` from `updatedAt`. Main entries follow the **Pages** preference when opened and
   fall back to the other variant if the preferred one has no pages. Because the URL holds no
   variant, changing **Pages** keeps main entries' URLs, read state and downloads.
@@ -134,7 +135,7 @@ bundled into the APK.
 # Windows; use ./gradlew on Linux/macOS
 $env:ANDROID_HOME = "C:\Users\<you>\AppData\Local\Android\Sdk"
 .\gradlew.bat testDebugUnitTest     # 20 JVM tests for the bridge-contract logic
-.\gradlew.bat assembleRelease       # app\build\outputs\apk\release\koharu-en-v1.6.2.apk
+.\gradlew.bat assembleRelease       # app\build\outputs\apk\release\koharu-en-v1.6.3.apk
 ```
 
 ### Signing release builds

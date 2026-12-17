@@ -70,8 +70,8 @@ internal data class KoharuPageInfo(
 internal data class ChapterEntry(
     val url: String,
     val chapterId: String,
-    /** Explicit page variant, or null for a main entry that follows the "Pages" preference. */
-    val variant: String?,
+    /** Page variant this entry always serves; encoded in [url] too. */
+    val variant: String,
     val name: String,
     /** Chapter number for Mihon, or -1f when the bridge has none. */
     val number: Float,
@@ -117,13 +117,10 @@ internal fun encodePathSegment(value: String): String =
 internal fun mangaUrl(seriesId: String): String = "/series/${encodeId(seriesId)}"
 
 /**
- * Link of the main chapter entry. Deliberately carries no page variant: the variant is resolved
- * from the "Pages" preference when the chapter is opened, so flipping that preference does not
- * change the URL and Mihon keeps the chapter's read state and downloads.
+ * Link of a chapter entry pinned to the page variant it serves. The variant lives in the URL so
+ * the title shown in Mihon and the pages requested can never disagree when the "Pages"
+ * preference changes while a cached chapter list (e.g. the source catalogue) is still around.
  */
-internal fun chapterMainUrl(chapterId: String): String = "/chapter/${encodeId(chapterId)}"
-
-/** Link of an extra entry pinned to a variant (`[JP]` / `[TL]`). */
 internal fun chapterVariantUrl(chapterId: String, variant: String): String =
     "/chapter/${encodeId(chapterId)}/$variant"
 
@@ -363,13 +360,15 @@ internal val NEWEST_FIRST: Comparator<KoharuChapter> =
 /**
  * Turns the bridge's chapters into Mihon chapter entries according to the source settings.
  *
- * - Main entries always use the stable variant-less URL and are named after the variant they
- *   actually serve: translated entries use `translatedTitle` when the bridge sends one, and
- *   originals keep `title`. A main entry that falls back to original pages keeps `title`.
+ * - Every entry is pinned to the variant its URL names. The main entry follows the "Pages"
+ *   preference, falling back to the other variant when the preferred one has no pages; it is
+ *   named after the variant it actually serves (translated entries use `translatedTitle` when
+ *   the bridge sends one, originals keep `title`).
  * - `showUntranslated == false` hides chapters with no translated pages (main entries).
  * - `listOtherVariant == true` appends one extra entry per chapter when the other variant has
- *   pages, pinned to that variant and named `<base> [JP]` (originals) or `<base> [TL]`
- *   (translations), with the same translated-title rule for `<base>`.
+ *   pages and differs from the main entry, named `<base> [JP]` (originals) or `<base> [TL]`
+ *   (translations), with the same translated-title rule for `<base>`. An untranslated chapter
+ *   whose main entry already falls back to original pages does not get a duplicate `[JP]` entry.
  */
 internal fun selectChapters(
     chapters: List<KoharuChapter>,
@@ -396,16 +395,16 @@ internal fun selectChapters(
             }
 
         entries += ChapterEntry(
-            url = chapterMainUrl(chapter.id),
+            url = chapterVariantUrl(chapter.id, mainVariant),
             chapterId = chapter.id,
-            variant = null,
+            variant = mainVariant,
             name = mainBase,
             number = chapter.number ?: -1f,
             updatedAt = chapter.updatedAt,
             pages = if (primaryPages > 0) primaryPages else otherPages,
         )
 
-        if (listOtherVariant && otherPages > 0) {
+        if (listOtherVariant && otherPages > 0 && other != mainVariant) {
             val otherBase =
                 if (other == VARIANT_TRANSLATED && chapter.translatedPages > 0) {
                     chapter.translatedTitle ?: chapter.title
