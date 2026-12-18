@@ -180,7 +180,7 @@ class Koharu : HttpSource(), ConfigurableSource {
         url = this@toSChapter.url
         name = this@toSChapter.name
         chapter_number = this@toSChapter.number
-        scanlator = "Koharu"
+        scanlator = this@toSChapter.scanlator
         date_upload = toEpochMillis(this@toSChapter.updatedAt)
     }
 

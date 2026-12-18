@@ -38,10 +38,10 @@ android {
         applicationId = "eu.kanade.tachiyomi.extension.en.koharu"
         minSdk = 23
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         // versionName starts with the extension-lib version ("1.6") so that clients which
         // predate the tachiyomix.extensionLib metadata still pick the right API.
-        versionName = "1.6.3"
+        versionName = "1.6.4"
     }
 
     compileOptions {
@@ -92,7 +92,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.outputs.forEach { output ->
-            output.outputFileName.set("koharu-en-v1.6.3.apk")
+            output.outputFileName.set("koharu-en-v1.6.4.apk")
         }
     }
 }

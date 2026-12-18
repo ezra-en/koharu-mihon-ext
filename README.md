@@ -12,8 +12,8 @@ store URL below, and Mihon lists, installs, trusts and updates the extension for
 |---|---|
 | Store name / badge | Koharu Extensions / `KOHARU` |
 | Extension | Koharu (`eu.kanade.tachiyomi.extension.en.koharu`) |
-| Current version | 1.6.3 (versionCode 4), extension lib 1.6 (tachiyomix), minSdk 23, targetSdk 36 |
-| Icon | Koharu's own app icon (`crates/koharu/icons/icon.png` from the Koharu fork), 48–192 px mipmaps in the APK; store icon URL `https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/icon/eu.kanade.tachiyomi.extension.en.koharu-1.6.3.png` (versioned filename so Mihon's image cache refreshes each release) |
+| Current version | 1.6.4 (versionCode 5), extension lib 1.6 (tachiyomix), minSdk 23, targetSdk 36 |
+| Icon | Koharu's own app icon (`crates/koharu/icons/icon.png` from the Koharu fork), 48–192 px mipmaps in the APK; store icon URL `https://raw.githubusercontent.com/ezra-en/koharu-mihon-ext/repo/icon/eu.kanade.tachiyomi.extension.en.koharu-1.6.4.png` (versioned filename so Mihon's image cache refreshes each release) |
 | Source | `Koharu` — language `en`, id `1484902275639232927` |
 | Signing certificate SHA-256 | `1b238b4181ac1efb1cf4ecb8ee07f9dabf6f47ce5f9a314113c4a1afe3f38261` |
 | Latest release | <https://github.com/ezra-en/koharu-mihon-ext/releases/latest> |
@@ -50,7 +50,7 @@ document, with an absolute `resources.apkUrl` pointing at the GitHub Release ass
   whenever a newer release is published.
 - **Manual APK install:** download `koharu-en-v<version>.apk` from the
   [latest release](https://github.com/ezra-en/koharu-mihon-ext/releases/latest) and open it on
-  the phone (`adb install -r koharu-en-v1.6.3.apk` also works). Because it did not come from the
+  the phone (`adb install -r koharu-en-v1.6.4.apk` also works). Because it did not come from the
   store, Mihon marks it **untrusted**: open **Browse → Extensions**, tap **Koharu**, tap
   **Trust**. Trust is remembered per `package:versionCode:certificate`, so every new version
   code needs one more tap unless the store is added.
@@ -95,6 +95,8 @@ so changes apply without restarting Mihon.
   gets an extra entry pinned to that variant: `<title> [JP]` (original pages) or `<title> [TL]`
   (translated pages). Translated entries use the bridge's `translatedTitle` when present
   (from a series' `chapter-titles.json`); original entries keep the original `title`.
+  Translated entries also use the bridge's optional `label` (from `chapter-labels.json`)
+  as their scanlator label under the chapter name in Mihon, e.g. `Machine-translated`.
   Untranslated chapters are hidden when **Show untranslated chapters** is off.
   Chapters are returned newest-first (descending chapter number, then unnumbered chapters in
   reverse natural title order), which is the order Mihon 0.21 expects from a source.
@@ -135,7 +137,7 @@ bundled into the APK.
 # Windows; use ./gradlew on Linux/macOS
 $env:ANDROID_HOME = "C:\Users\<you>\AppData\Local\Android\Sdk"
 .\gradlew.bat testDebugUnitTest     # 20 JVM tests for the bridge-contract logic
-.\gradlew.bat assembleRelease       # app\build\outputs\apk\release\koharu-en-v1.6.3.apk
+.\gradlew.bat assembleRelease       # app\build\outputs\apk\release\koharu-en-v1.6.4.apk
 ```
 
 ### Signing release builds

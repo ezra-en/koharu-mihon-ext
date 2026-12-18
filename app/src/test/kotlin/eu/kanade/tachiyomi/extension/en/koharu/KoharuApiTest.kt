@@ -302,6 +302,47 @@ class KoharuApiTest {
     }
 
     @Test
+    fun labelMarksOnlyTranslatedEntriesAsScanlator() {
+        val chapter = KoharuChapter(
+            id = "ch-15",
+            title = "15 ドア前の灰原哀ちゃんのコ哀マンガ",
+            number = 15f,
+            pages = 1,
+            originalPages = 1,
+            translatedPages = 1,
+            hasOriginal = true,
+            hasTranslated = true,
+            updatedAt = null,
+            translatedTitle = "15 Ai Haibara at the Door",
+            label = "Machine-translated",
+        )
+        val translatedMain = selectChapters(
+            listOf(chapter), preferOriginal = false, listOtherVariant = true, showUntranslated = true,
+        )
+        assertEquals(listOf("Machine-translated", "Koharu"), translatedMain.map { it.scanlator })
+        val originalMain = selectChapters(
+            listOf(chapter), preferOriginal = true, listOtherVariant = true, showUntranslated = true,
+        )
+        assertEquals(listOf("Koharu", "Machine-translated"), originalMain.map { it.scanlator })
+        val raw = chapter.copy(translatedPages = 0, hasTranslated = false)
+        val rawEntries = selectChapters(
+            listOf(raw), preferOriginal = false, listOtherVariant = true, showUntranslated = true,
+        )
+        assertEquals(listOf("Koharu"), rawEntries.map { it.scanlator })
+    }
+
+    @Test
+    fun parseChapterReadsLabel() {
+        val chapter = parseChapter(
+            org.json.JSONObject(
+                """{"id": "ch-15", "title": "15 Door", "translatedTitle": "15 Ai Haibara at the Door", "label": "Machine-translated"}""",
+            ),
+        )
+        assertEquals("Machine-translated", chapter.label)
+        assertEquals(null, parseChapter(org.json.JSONObject("""{"id": "ch-16", "title": "16"}""")).label)
+    }
+
+    @Test
     fun mainEntryUrlsFollowThePagesPreference() {
         val chapters = parseLibrary(libraryJson)[0].chapters
         val translated = selectChapters(chapters, preferOriginal = false, listOtherVariant = false, showUntranslated = true)

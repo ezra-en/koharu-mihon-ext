@@ -15,6 +15,7 @@ import java.net.URLEncoder
 /** `?as=` values understood by the bridge. */
 internal const val VARIANT_TRANSLATED = "translated"
 internal const val VARIANT_ORIGINAL = "original"
+internal const val DEFAULT_SCANLATOR = "Koharu"
 
 /** Pre-filled server URL shown in settings; the user replaces it with their PC's address. */
 internal const val DEFAULT_BASE_URL = "http://192.168.1.10:8787"
@@ -54,6 +55,8 @@ internal data class KoharuChapter(
      * `chapter-titles.json`; null keeps [title]. Original entries always use [title].
      */
     val translatedTitle: String? = null,
+    /** Optional custom label from the bridge (`scanlator`), e.g. "Machine-translated". */
+    val label: String? = null,
 ) {
     fun pageCount(variant: String): Int = if (variant == VARIANT_ORIGINAL) originalPages else translatedPages
 }
@@ -73,6 +76,8 @@ internal data class ChapterEntry(
     /** Page variant this entry always serves; encoded in [url] too. */
     val variant: String,
     val name: String,
+    /** Scanlator label Mihon shows under the chapter title. */
+    val scanlator: String,
     /** Chapter number for Mihon, or -1f when the bridge has none. */
     val number: Float,
     val updatedAt: Long?,
@@ -270,6 +275,7 @@ internal fun parseChapter(json: JSONObject): KoharuChapter {
         hasTranslated = hasTranslated ?: (translatedPages > 0),
         updatedAt = json.longOrNull("updatedAt"),
         translatedTitle = json.stringOrNull("translatedTitle")?.trim()?.ifEmpty { null },
+        label = json.stringOrNull("label")?.trim()?.ifEmpty { null },
     )
 }
 
@@ -364,6 +370,8 @@ internal val NEWEST_FIRST: Comparator<KoharuChapter> =
  *   preference, falling back to the other variant when the preferred one has no pages; it is
  *   named after the variant it actually serves (translated entries use `translatedTitle` when
  *   the bridge sends one, originals keep `title`).
+ * - Translated entries use the chapter's bridge `label` as their scanlator label when set
+ *   (e.g. "Machine-translated"); originals and unlabelled chapters use "Koharu".
  * - `showUntranslated == false` hides chapters with no translated pages (main entries).
  * - `listOtherVariant == true` appends one extra entry per chapter when the other variant has
  *   pages and differs from the main entry, named `<base> [JP]` (originals) or `<base> [TL]`
@@ -387,8 +395,9 @@ internal fun selectChapters(
         val primaryPages = chapter.pageCount(primary)
         val otherPages = chapter.pageCount(other)
         val mainVariant = if (primaryPages > 0) primary else other
+        val mainTranslated = mainVariant == VARIANT_TRANSLATED && chapter.translatedPages > 0
         val mainBase =
-            if (mainVariant == VARIANT_TRANSLATED && chapter.translatedPages > 0) {
+            if (mainTranslated) {
                 chapter.translatedTitle ?: chapter.title
             } else {
                 chapter.title
@@ -399,14 +408,16 @@ internal fun selectChapters(
             chapterId = chapter.id,
             variant = mainVariant,
             name = mainBase,
+            scanlator = if (mainTranslated) chapter.label ?: DEFAULT_SCANLATOR else DEFAULT_SCANLATOR,
             number = chapter.number ?: -1f,
             updatedAt = chapter.updatedAt,
             pages = if (primaryPages > 0) primaryPages else otherPages,
         )
 
         if (listOtherVariant && otherPages > 0 && other != mainVariant) {
+            val otherTranslated = other == VARIANT_TRANSLATED && chapter.translatedPages > 0
             val otherBase =
-                if (other == VARIANT_TRANSLATED && chapter.translatedPages > 0) {
+                if (otherTranslated) {
                     chapter.translatedTitle ?: chapter.title
                 } else {
                     chapter.title
@@ -416,6 +427,7 @@ internal fun selectChapters(
                 chapterId = chapter.id,
                 variant = other,
                 name = otherBase + otherSuffix,
+                scanlator = if (otherTranslated) chapter.label ?: DEFAULT_SCANLATOR else DEFAULT_SCANLATOR,
                 number = chapter.number ?: -1f,
                 updatedAt = chapter.updatedAt,
                 pages = otherPages,
